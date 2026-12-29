@@ -120,7 +120,7 @@ def query_datasets_by_user(username, query):
             "manifest": False,
             "annotations": False,
         }
-    )
+    ).sort("_id", pymongo.ASCENDING)  # pages need the same order every time
 
     datasets = []
     for ds in cx:

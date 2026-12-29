@@ -217,6 +217,12 @@ Response content:
       }
     ]
 
+Results are paginated, and every page runs the whole pipeline again. To have
+the same order on each page, documents enter the pipeline sorted by ``_id``,
+the output of ``$group`` is sorted by ``_id``, and ``_id`` is added to each
+``$sort`` stage as the last key. If the pipeline removes ``_id`` before a
+``$sort`` stage, as above, then sort by a combination of fields that is unique.
+
 
 Testing
 -------

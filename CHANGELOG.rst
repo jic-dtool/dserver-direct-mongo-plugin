@@ -17,6 +17,12 @@ Changed
 - Declared ``requires-python = ">=3.10"`` and added explicit ``pymongo``
   dependency.
 
+Fixed
+^^^^^
+
+- ``/mongo/query`` and ``/mongo/aggregate`` return results in a deterministic
+  order, so that paging through them no longer repeats or skips entries.
+
 [0.4.02]
 -------
 

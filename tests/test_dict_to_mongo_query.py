@@ -1,6 +1,6 @@
 """Test the plugin's extended _dict_to_mongo_query helper function."""
 # NOTE: extended dservercore/tests/test_dict_to_mongo_query.py
-# TODO: analogous tests for _dict_to_mongo_aggregation helper function.
+# See test_dict_to_mongo_aggregation.py for _dict_to_mongo_aggregation.
 
 
 # Following assures the extended _dict_to_mongo_query function works the same as

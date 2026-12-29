@@ -30,6 +30,13 @@ MONGO_QUERY_LIST_KEYS = (
     "tags",
 )
 
+# Aggregation stages that emit their documents in no particular order, or leave
+# the order of ties open, with the sort that makes their output deterministic.
+MONGO_AGGREGATION_OUTPUT_SORT = {
+    "$group": {"_id": 1},
+    "$sortByCount": {"count": -1, "_id": 1},
+}
+
 
 class NoDatesSafeLoader(yaml.SafeLoader):
     @classmethod
@@ -139,6 +146,27 @@ def _dict_to_mongo_query(query_dict):
     return mongo_query
 
 
+def _make_order_deterministic(aggregation):
+    """Return copy of aggregation pipeline that always yields the same order.
+
+    Every page of a paginated response runs the whole pipeline again, hence
+    the order must not change from one run to the next. The order asked for by
+    '$sort' stages is kept, '_id' only decides between otherwise equal documents.
+    """
+    stages = []
+    for stage in aggregation:
+        if isinstance(stage, dict) and isinstance(stage.get("$sort"), dict):
+            stage = {"$sort": {**stage["$sort"]}}
+            stage["$sort"].setdefault("_id", 1)
+        stages.append(stage)
+
+        if isinstance(stage, dict):
+            for operator, output_sort in MONGO_AGGREGATION_OUTPUT_SORT.items():
+                if operator in stage:
+                    stages.append({"$sort": dict(output_sort)})
+    return stages
+
+
 def _dict_to_mongo_aggregation(query_dict):
     """Construct mongo query as usual and prepend to aggregation pipeline."""
     if "aggregation" in query_dict and isinstance(query_dict["aggregation"], list):
@@ -156,7 +184,10 @@ def _dict_to_mongo_aggregation(query_dict):
     else:
         aggregation_head = []
 
-    aggregation = [*aggregation_head, *aggregation_tail]
+    # the permission-derived $match must stay the first stage
+    aggregation_head.append({'$sort': {'_id': 1}})
+
+    aggregation = [*aggregation_head, *_make_order_deterministic(aggregation_tail)]
     current_app.logger.debug("Constructed mongo aggregation: {}".format(aggregation))
     return aggregation
 
